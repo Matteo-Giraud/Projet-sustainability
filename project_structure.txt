@@ -1,0 +1,265 @@
+SAAM Sustainability Project
+File structure and pipeline description
+
+This document explains the role of each Python file in the project and the order in which they are used in the portfolio construction pipeline.
+
+
+--------------------------------------------------
+1. load_data.py
+--------------------------------------------------
+
+Purpose:
+Load all raw datasets provided for the project.
+
+Datasets loaded:
+- static
+- co2_scope1_yearly
+- market_value_monthly
+- market_value_yearly
+- return_index_monthly
+- return_index_yearly
+- revenue_yearly
+- risk_free_rate
+
+Function:
+load_all_data()
+
+This file reads the CSV files and stores them in a dictionary of pandas DataFrames that is used throughout the project.
+
+
+--------------------------------------------------
+2. filter_north_america.py
+--------------------------------------------------
+
+Purpose:
+Filter the universe of firms to keep only North American companies.
+
+Functions:
+keep_north_america_firms()
+extract_north_america_isin()
+
+Steps:
+1. Select firms where Region == "AMER"
+2. Extract the corresponding ISIN codes
+
+These ISIN codes define the investment universe used in the project.
+
+
+--------------------------------------------------
+3. filter_all_datasets_by_isin.py
+--------------------------------------------------
+
+Purpose:
+Filter all financial datasets using the North America ISIN list.
+
+Function:
+filter_all_datasets()
+
+Steps:
+1. Keep only rows with ISIN belonging to the North America list
+2. Apply the same filtering to all datasets
+
+This ensures consistency across all datasets.
+
+
+--------------------------------------------------
+4. clean_data.py
+--------------------------------------------------
+
+Purpose:
+Clean the filtered datasets.
+
+Function:
+clean_all_filtered_data()
+
+Typical cleaning operations:
+- convert columns to numeric
+- handle missing values
+- remove problematic entries
+
+The goal is to prepare the datasets for return computation and portfolio construction.
+
+
+--------------------------------------------------
+5. compute_returns.py
+--------------------------------------------------
+
+Purpose:
+Compute monthly returns from the return index dataset.
+
+Function:
+compute_monthly_returns()
+
+Formula used:
+
+Return_t = (Index_t / Index_(t-1)) - 1
+
+The output is a DataFrame containing monthly returns for all firms.
+
+
+--------------------------------------------------
+6. build_investment_set.py
+--------------------------------------------------
+
+Purpose:
+Construct the eligible investment universe for a given year.
+
+Function:
+build_investment_set_for_year()
+
+Selection rules applied:
+
+1. At least 36 valid monthly returns
+2. Stale price filter:
+   at most 50% of zero returns
+3. CO2 emissions data available for the year
+4. Estimation window of 120 months
+
+The resulting dataset defines the stocks that can be included in the portfolio.
+
+
+--------------------------------------------------
+7. estimate_moments.py
+--------------------------------------------------
+
+Purpose:
+Estimate the expected returns and covariance matrix.
+
+Function:
+estimate_moments_for_year()
+
+Inputs:
+- monthly returns
+- investment set
+
+Outputs:
+- expected return vector (mu)
+- covariance matrix (Sigma)
+- returns matrix used for estimation
+
+These are required for portfolio optimization.
+
+
+--------------------------------------------------
+8. minimum_variance_portfolio.py
+--------------------------------------------------
+
+Purpose:
+Compute the Global Minimum Variance portfolio.
+
+Function:
+solve_minimum_variance_portfolio()
+
+Optimization problem:
+
+minimize     w' Σ w
+
+subject to:
+- sum(w) = 1
+- w >= 0
+
+The result is the optimal weight vector.
+
+
+--------------------------------------------------
+9. benchmark_value_weighted.py
+--------------------------------------------------
+
+Purpose:
+Construct the benchmark portfolio.
+
+Function:
+build_value_weighted_weights_for_year()
+
+Weights are proportional to the firm's market capitalization:
+
+w_i = MarketValue_i / TotalMarketValue
+
+This portfolio serves as the benchmark for comparison.
+
+
+--------------------------------------------------
+10. backtest.py
+--------------------------------------------------
+
+Purpose:
+Compute portfolio returns for a single year.
+
+Function:
+backtest_buy_and_hold_one_year()
+
+Steps:
+1. Apply portfolio weights at the start of the year
+2. Compute monthly portfolio returns
+3. Assume buy-and-hold over the year
+
+
+--------------------------------------------------
+11. run_full_backtest.py
+--------------------------------------------------
+
+Purpose:
+Run the backtest over the full sample.
+
+Function:
+run_backtest()
+
+Loop over years:
+2013 → 2024 (portfolio construction)
+
+Performance period:
+2014 → 2025
+
+For each year:
+1. build investment set
+2. estimate moments
+3. compute portfolio weights
+4. compute monthly returns
+
+
+--------------------------------------------------
+12. performance_metrics.py
+--------------------------------------------------
+
+Purpose:
+Compute performance statistics.
+
+Functions:
+- annualized_return()
+- annualized_volatility()
+- sharpe_ratio()
+- summary_statistics()
+- cumulative_returns_series()
+
+Metrics reported:
+- annualized return
+- annualized volatility
+- Sharpe ratio
+- minimum monthly return
+- maximum monthly return
+- cumulative return
+
+
+--------------------------------------------------
+13. main.py
+--------------------------------------------------
+
+Purpose:
+Main script that runs the entire project pipeline.
+
+Pipeline executed:
+
+1. Load datasets
+2. Filter North America firms
+3. Clean data
+4. Compute monthly returns
+5. Run portfolio backtest
+6. Compute performance statistics
+7. Display results required for Part I
+
+Outputs:
+- summary statistics
+- monthly returns (2014–2025)
+- cumulative returns
+- CSV files for reporting
+
